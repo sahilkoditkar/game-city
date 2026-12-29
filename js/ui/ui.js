@@ -3,7 +3,7 @@ import { h, put, text, flag, css } from './dom.js';
 import { icon } from './icons.js';
 import { Dock } from './dock.js';
 import { PANELS, inspector } from './panels.js';
-import { GOALS } from './goals.js';
+import { GOALS, GRANT } from './goals.js';
 import { VIEWS, viewCss } from '../render/overlay.js';
 import { diamond } from '../render/fx.js';
 import { TIERS } from '../sim/catalog.js';
@@ -36,14 +36,14 @@ export class UI {
     game.on('city', () => { this.shut(); this.dock.close(); this.toasts.replaceChildren(); this.gi = game.city.goal || 0; this.gk = null; this.tick(); this._speed(); });
     game.on('tick', () => this.tick()); game.on('speed', () => this._speed()); game.on('view', () => this._legend()); game.on('toast', (t) => this.toast(t));
     game.on('news', (e) => { if (e.kind !== 'tier') this.toast({ ...e, kind: e.kind === 'money' ? 'warn' : e.kind }); }); game.on('tier', (T, i) => this.milestone(T, i));
-    game.on('inspect', (w) => { if (w) this.inspect(w); else if (this.name === 'inspect') this.shut(); }); game.on('back', (esc) => { if (this.name) this.shut(); else if (this.dock.cat) this.dock.close(); else if (esc) this.open('menu'); });
+    game.on('inspect', (w) => { if (w) this.inspect(w); else if (this.name === 'inspect') this.shut(); }); game.on('back', (esc) => { if (this.big?.isConnected) this.big.remove(); else if (this.name) this.shut(); else if (this.dock.cat) this.dock.close(); else if (esc) this.open('menu'); });
     game.on('open', (n) => this.open(n)); game.on('pick', (w) => { if (w === 'upgrade') { this.dock.pick('roads', true); game.tools.set({ kind: 'upgrade', type: this.dock.type }); } else this.dock.pick(w); }); game.on('brush', (d) => this.dock.brush(d)); game.on('quicksave', () => this.quicksave());
     game.on('tool', (t) => { if (t && this.name) this.shut(); }); this.frame = this.frame.bind(this); requestAnimationFrame(this.frame);
   }
 
   // ---- Panels --------------------------------------------------------------------------------------------
   open(name, arg) {
-    if (this.name === name && name !== 'inspect') { this.shut(); return; } this.shut(); this.tip(null); const p = PANELS[name](this, arg); this.name = name; this.cur = p; if (this.game.tools.tool || this.dock.cat) this.dock.close();
+    if (this.name === name && name !== 'inspect') { this.shut(); return; } this.shut(); this.tip(null); this.big?.remove(); const p = PANELS[name](this, arg); this.name = name; this.cur = p; if (this.game.tools.tool || this.dock.cat) this.dock.close();
     this._mount(p); if (this.side[name]) flag(this.side[name], 'on', true);
   }
   inspect(w) { this.shut(); const p = inspector(this, w); if (!p) return; this.name = 'inspect'; this.cur = p; if (this.dock.cat) this.dock.close(); this._mount(p); if (w.b) this.marked = w.b; else this.markSeg = w.seg; }
@@ -65,7 +65,7 @@ export class UI {
 
   // ---- Goals ----------------------------------------------------------------------------------------------------
   _goal() {
-    const c = this.game.city; let i = this.gi ?? 0; const was = i; if (!c.sandbox) while (i < GOALS.length && GOALS[i].done(c)) i++; if (i !== was) { this.game.sound('note'); this.gi = c.goal = i; }
+    const c = this.game.city; let i = this.gi ?? 0; const was = i; if (!c.sandbox) while (i < GOALS.length && GOALS[i].done(c)) i++; if (i !== was) { this.game.sound('note'); this.gi = c.goal = i; c.money += GRANT * (i - was); this.toast({ kind: 'good', text: `Goal met. The county sends a ${fmtMoney(GRANT * (i - was))} grant.` }); }
     const n = TIERS[c.tier + 1], key = c.sandbox ? 's' : i < GOALS.length ? 'g' + i + (this.gHide ? 'h' : '') : 't' + c.tier + (this.gHide ? 'h' : '');
     if (key !== this.gk) {
       this.gk = key; this.goal.hidden = c.sandbox || (i >= GOALS.length && !n); const fold = h('button.fold', { 'aria-label': this.gHide ? 'Show' : 'Hide', title: this.gHide ? 'Show' : 'Hide', onclick: () => { this.gHide = !this.gHide; this._goal(); } }, h('span', { html: icon(this.gHide ? 'plus' : 'minus') }));

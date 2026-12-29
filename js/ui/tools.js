@@ -270,7 +270,7 @@ export class Tools {
     const s = this.st; if (!s || !this.ready) { this.game.sound('no'); return; } if (this.close) { this.finishLine(); return; }
     const l = this.pts[this.pts.length - 1]; if (l && Math.hypot(l.x - s.x, l.z - s.z) < 20) return; this.pts.push(s); this.game.sound('tap');
   }
-  finishLine() { if (this.tool?.kind !== 'line' || this.pts.length < 2) return; const l = this.city.transit.addLine(this.tool.mode, this.pts); this.pts = []; this.dirty = true; this.game.sound('build'); const bus = l.mode === 'bus'; this.game.toast('good', `${l.name} is running with ${l.stops.length} stops.${bus && this.city.transit.busCount > this.city.transit.busLimit ? ' It needs a bus depot with room to spare.' : ''}`); this.game.emit('tool', this.tool); }
+  finishLine() { if (this.tool?.kind !== 'line' || this.pts.length < 2) return; const l = this.city.transit.addLine(this.tool.mode, this.pts); this.pts = []; this.dirty = true; this.game.sound('build'); const bus = l.mode === 'bus'; this.game.toast('good', `${l.name} opens with ${l.stops.length} stops.${bus && this.city.transit.busLimit - this.city.transit.busCount < 1 ? ' Buses set off once a finished depot has one to spare.' : ''}`); this.game.emit('tool', this.tool); }
   finish() { if (this.tool?.kind === 'land' && this.pressed) this.city.endSculpt(); }
 
   rotate(d) { this.rot = wrapAngle(this.rot + (d * Math.PI) / 8); this.dirty = true; }

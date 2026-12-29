@@ -249,6 +249,12 @@ export class City extends Emitter {
     return n;
   }
 
+  /** How far the kerb bulges towards a frontage `hw` either side of `d`, on the inside of a bend. */
+  _bow(s, d, side, hw) {
+    const q = this.net.posAt(s, d, {}), nx = -q.tz * side, nz = q.tx * side; let m = 0;
+    for (const o of [-hw, -hw / 2, hw / 2, hw]) { const e = d + o; if (e < 0 || e > s.len) continue; const p = this.net.posAt(s, e, {}); m = Math.max(m, (p.x - q.x) * nx + (p.z - q.z) * nz); }
+    return m < 5 ? m : 0;
+  }
   planService(key, x, z, rot = 0) {
     const def = SERVICES[key], hw = def.w * CELL / 2, hd = def.d * CELL / 2, T = this.terrain;
     const p = { key, def, x, z, angle: rot, hw: hw - 0.1, hd: hd - 0.1, y: 0, seg: 0, s: 0, ok: false, err: '', cost: def.cost, demolish: [] };
@@ -268,7 +274,7 @@ export class City extends Emitter {
       const r = this.net.nearest(x, z, hd + 34, (s) => ROADS[s.type].zone);
       if (r) {
         const s = r.seg, W = ROADS[s.type].hw, d = clamp(Math.round(r.s / 4) * 4, 0, s.len), q = this.net.posAt(s, d, {});
-        const side = (x - q.x) * -q.tz + (z - q.z) * q.tx >= 0 ? 1 : -1, rx = -q.tz * side, rz = q.tx * side, off = W + hd + 0.4;
+        const side = (x - q.x) * -q.tz + (z - q.z) * q.tx >= 0 ? 1 : -1, rx = -q.tz * side, rz = q.tx * side, off = W + hd + 0.4 + this._bow(s, d, side, hw);
         p.x = q.x + rx * off; p.z = q.z + rz * off; p.angle = Math.atan2(-rx, -rz); p.y = q.y; p.seg = s.id; p.s = d; p.snapped = true;
       } else p.y = T.heightAt(x, z);
     }
@@ -532,7 +538,7 @@ export class City extends Emitter {
       this.lotsVer = this.cells.version; for (const k in this.lots) this.lots[k].length = 0;
       for (const c of this.cells.cells.values()) if (c.zone && !c.bld && c.row === 0) this.lots[c.zone].push(c);
     }
-    const pace = 0.17 + Math.sqrt(this.pop) / 260;
+    const pace = 0.24 + Math.sqrt(this.pop) / 280;
     for (const [cat, zs] of [['R', [1, 2]], ['C', [3, 4]], ['I', [5]], ['O', [6]]]) {
       const d = this.demand[cat]; if (d < 4) continue;
       let tries = (d / 100) * pace; tries = Math.floor(tries) + (this.rng.chance(tries % 1) ? 1 : 0);
@@ -611,7 +617,7 @@ export class City extends Emitter {
       this._level(b, score, is, dt, cat === 'I' ? [0, 0.42, 0.56, 0.7, 0.84] : [0, 0.42, 0.57, 0.72, 0.86]);
     }
     b.issue = early ? is & ~(ISSUE.power.bit | ISSUE.water.bit | ISSUE.sewage.bit) | (is & 1) : is;
-    if (b.issue & HARD || b.happy < 14) b.bad += dt * (b.issue & (ISSUE.power.bit | ISSUE.water.bit | ISSUE.road.bit) ? 1 : 0.5); else b.bad = Math.max(0, b.bad - dt * 2);
+    if (b.issue & HARD || b.happy < 14) b.bad += dt * (b.issue & (ISSUE.power.bit | ISSUE.water.bit | ISSUE.road.bit) ? 1 : b.issue & HARD & ~ISSUE.waste.bit ? 0.5 : 0.22); else b.bad = Math.max(0, b.bad - dt * 2);
     if (b.bad > 95) { b.state = 'empty'; b.bad = 0; b.pop = 0; b.staff = 0; b.issue = 0; this.emit('building~', b); if (!this._lastAb || this.time - this._lastAb > 45) { this._lastAb = this.time; this.news('warn', 'Buildings are being abandoned. Check what their owners are missing.', b); } }
     if (b.fire <= 0 && this.pop > 150) {
       let p = 0.000014 * (b.zone === 5 ? 2.2 : 1) * (1 - 0.7 * (c.fire || 0)) * (this.ordinances.alarms ? 0.55 : 1) * dt;
@@ -700,7 +706,7 @@ export class City extends Emitter {
   _pickOf(test) { for (let i = 0; i < 26; i++) { const b = this._sampleB(); if (b && b.built >= 1 && b.seg && b.state === 'ok' && test(b)) return b; } return null; }
   _gate(kind) { const l = []; for (const n of this.net.nodes.values()) if (n.gate === kind) l.push(n); return l.length ? this.rng.pick(l) : null; }
   _trips(dt) {
-    const rush = this.rush(), rate = (0.05 + 0.024 * this.pop ** 0.6) * rush;
+    const rush = this.rush(), rate = (0.05 + 0.016 * this.pop ** 0.58) * rush;
     this.tripAcc += (rate + 0.32 * (0.5 + rush * 0.5)) * dt;
     while (this.tripAcc >= 1) {
       this.tripAcc--;
@@ -765,7 +771,7 @@ export class City extends Emitter {
     for (const s of this.net.segs.values()) if (!s.fixed) exp.roads += s.len * ROADS[s.type].upkeep * (this.budget.roads / 100);
     for (const l of this.transit.lines) { exp.transit += (l.mode === 'bus' ? l.buses.length * 60 : l.want * 200 + l.stops.length * 40) * (this.budget.transit / 100); if (!this.ordinances.freefares) inc.fares += l.riders * 0.55; }
     inc.visitors = this.tourism * 1.8 * clamp(this.happy / 60, 0.4, 1.2);
-    exp.council = this.pop * (0.5 + 1.1 * clamp(this.pop / 6000));
+    exp.council = this.pop * (0.5 + 5 * clamp(this.pop / 12000));
     let ord = 0; for (const k in this.ordinances) if (this.ordinances[k]) ord += ORDINANCES[k].flat + ORDINANCES[k].per * this.pop;
     if (ord) exp.ordinances = ord;
     if (this.loans.length) exp.loans = this.loans.reduce((s, l) => s + l.pay, 0);

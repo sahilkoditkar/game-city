@@ -2,6 +2,7 @@
 const has = (c, f) => { for (const b of c.services()) if (f(b.def) && b.built >= 1 && b.comp) return true; return false; };
 const zoned = (c, cat, n) => { let k = 0; for (const b of c.buildings.values()) if (!b.def && cat.includes(b.zone)) k += b.w; if (k >= n) return true; for (const q of c.cells.cells.values()) if (cat.includes(q.zone) && ++k >= n) return true; return false; };
 
+export const GRANT = 1500;   // paid by the county for each goal met
 export const GOALS = [
   { text: 'Build a street from the highway junction', help: 'The junction sits at the edge of the land. Join your first road to its loose end.', open: 'roads', at: (c) => [c.gate.x, c.gate.z], done: (c) => { const g = c.net.nearestNode(c.gate.x, c.gate.z, 14), k = g && c.compOf.get(g.id); let L = 0; for (const s of c.net.segs.values()) if (!s.fixed && c.compOf.get(s.a) === k) L += s.len; return L > 90; } },
   { text: 'Put up a wind turbine', help: 'It needs a road nearby. Buildings on connected roads share its power.', open: 'power', done: (c) => has(c, (d) => d.power) },

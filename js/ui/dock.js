@@ -17,6 +17,8 @@ export const CATS = [
 const LAND = [['raise', 'Raise ground', 'up'], ['lower', 'Lower ground', 'down'], ['level', 'Level', 'level'], ['soften', 'Soften', 'soften'], ['plant', 'Broadleaf trees', 'tree2', 0], ['plant', 'Conifers', 'tree1', 1], ['fell', 'Clear trees', 'erase']];
 const MODES = [['straight', 'Straight'], ['curve', 'Curve: start, bend, end'], ['flow', 'Flowing: each piece carries on from the last'], ['grid', 'Grid of blocks']];
 
+const HINT_TOUCH = { 'Click to build. Right-click to stop.': 'Tap where it should end, then Build.', 'Click to start a road. Zones appear along both sides.': 'Tap to start a road. Two fingers move the view.', 'Click to remove. Drag to clear streets and houses, not services.': 'Tap something, then Remove.' };
+
 export class Dock {
   constructor(ui) {
     this.ui = ui; this.game = ui.game; this.cat = null; this.type = 'street'; this.zone = 1; this.btn = {};
@@ -75,7 +77,7 @@ export class Dock {
     else if (q?.kind === 'raze') hint = 'Click to remove. Drag to clear streets and houses, not services.';
     else if (q?.kind === 'line') { hint = t.pts.length > 1 ? 'Click the first stop again to close the loop.' : 'Click to add stops in order.'; if (t.pts.length > 1) o.push(h('button.go', { onclick: () => t.finishLine() }, 'Finish line')); }
     if (q && t.touch) { if (t.ready && q.kind !== 'zone' && q.kind !== 'land' && q.kind !== 'line' && (q.kind !== 'road' || t.busy)) o.push(h('button.go', { onclick: () => { t.click(); t.ready = false; this.sync(); } }, { raze: 'Remove', upgrade: 'Change', service: 'Place' }[q.kind] || 'Build')); o.push(h('button.stop', { onclick: () => t.cancel() }, t.busy ? 'Undo' : 'Done')); }
-    if (hint) o.push(h('p', hint)); put(this.opts, o); this.opts.hidden = !o.length;
+    if (hint) o.push(h('p', t.touch ? (HINT_TOUCH[hint] || hint).replace(/\bClick\b/g, 'Tap') : hint)); put(this.opts, o); this.opts.hidden = !o.length;
     const home = this.tray.hidden ? this.el : this.top; if (this.opts.parentNode !== home) { if (home === this.el) home.prepend(this.opts); else home.append(this.opts); }
   }
   brush(s) { const L = ['S', 'M', 'L'], t = this.tools; t.brush = typeof s === 'number' ? L[clamp(L.indexOf(t.brush) + s, 0, 2)] : s; t.dirty = true; this.sync(); }

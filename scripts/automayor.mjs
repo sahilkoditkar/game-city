@@ -6,7 +6,8 @@ import { TIERS, SERVICES, ZONE_UNLOCK } from '../js/sim/catalog.js';
 const B = 88;
 export class AutoMayor extends Mayor {
   constructor(opts) {
-    super(opts); const c = this.c; this.gx = c.gate.x; this.gz = c.gate.z; this.edges = new Set(); this.blocks = new Map(); this.queue = []; this.when = [0]; this.every = opts.every || 3; this.trace = opts.trace;
+    super(opts); const c = this.c; c.money += 15000; // what the starter goals pay a player
+    this.gx = c.gate.x; this.gz = c.gate.z; this.edges = new Set(); this.blocks = new Map(); this.queue = []; this.when = [0]; this.every = opts.every || 3; this.trace = opts.trace;
     const L = []; for (let j = 0; j < 9; j++) for (let i = -6; i < 7; i++) L.push([i, j]); L.sort((p, q) => this._far(p) - this._far(q)); this.order = L; c.on('tier', () => this.when.push(c.time / 240));
   }
   _far([i, j]) { return Math.hypot(i + 0.5, j * 1.05) + (i > 0 ? 0.3 : 0); }
@@ -37,7 +38,8 @@ export class AutoMayor extends Mayor {
     const [ux, uz] = this.util;
     if (u.power < u.powerUse * 1.2 + 2) { if (!(c.unlocked(1) && net > 400 && this.build('coal', this.gx + 5 * B, this.gz - 60))) this.build('windmill', ux, uz); }
     if (u.water < u.waterUse * 1.15 + 60) this.build('tower', ux, uz); if (u.sewage < u.sewageUse * 1.15 + 60) this.shore('outfall');
-    if (c.pop > 90 && (!u.storeMax || u.store > u.storeMax * 0.8)) this.build('landfill', this.gx + 4 * B, this.gz - 60);
+    let dirty = 0; for (const b of c.buildings.values()) if (b.issue & 64) dirty++; const more = dirty > c.buildings.size * 0.02 && c.time > (this._dirt || 0); if (more) this._dirt = c.time + 200;
+    if (c.pop > 90 && (more || !u.storeMax || u.store > u.storeMax * 0.8)) this.build('landfill', this.gx + 4 * B, this.gz - 60);
     if (net > 60) {
       const poor = (k, t) => { let w = null, s = 1e9; for (const b of c.buildings.values()) if (b.zone && b.zone <= 4 && b.seg) { const v = c.cov(b, k); if (v < t && v < s) { s = v; w = b; } } return w; };
       for (const [k, key, pop, m] of [['health', 'clinic', 250, 260], ['fire', 'firehouse', 180, 260], ['school', 'school', 320, 320], ['police', 'police', 700, 270], ['college', 'college', 1500, 760], ['university', 'university', 5200, 2100]]) if (c.pop > pop && net > m * 0.8) { const w = poor(k, 0.25); if (w && this.build(key, w.x, w.z)) return; const s = c.serve; if (s && s.cap[k] !== undefined && s.need[k] > s.cap[k] * 0.95 && this.build(key, cx - 2 * B, cz - 2 * B)) return; }

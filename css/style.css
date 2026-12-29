@@ -108,7 +108,7 @@ small { font-size: 12.5px; }
 .seg button.txt { padding: 0; text-align: center; font-weight: 750; }
 .seg button:hover { background: #d2d9ce; }
 .seg button.on { background: var(--green); color: #fff; }
-.seg output { min-width: 58px; text-align: center; font-weight: 700; font-size: 13px; }
+.seg output { color: var(--ink); min-width: 58px; text-align: center; font-weight: 700; font-size: 13px; }
 .go, .stop { height: 34px; padding: 1px 16px 0; border-radius: 7px; font-weight: 750; background: var(--green); color: #fff; }
 .stop { background: #dfe3da; color: var(--ink); }
 
@@ -212,6 +212,8 @@ ul.keys { list-style: none; padding: 0; display: flex; gap: 16px; margin-bottom:
   :root { --edge: 8px; } .lead { width: 158px; top: 8px; gap: 6px; } .town { padding: 9px 12px 7px; } .town b { font-size: 17px; } .town .line { font-size: 14px; margin-top: 2px; } .mood { width: 17px; height: 17px; }
   .purse { top: 8px; padding: 9px 12px 7px; min-width: 0; } .purse b { font-size: 16px; } .purse span { font-size: 12px; } .clock { top: 66px; left: 8px; transform: none; padding: 5px 6px 5px 11px; gap: 7px; } .when { min-width: 0; } .when span { font-size: 11.5px; } .when b { font-size: 14px; } .speeds button { width: 30px; height: 32px; padding: 9px 8px; }
   .goal { margin-top: 56px; width: 218px; } .side { top: 66px; } .toasts { top: 122px; width: calc(100vw - 76px); left: 8px; transform: none; justify-items: start; } .opts p, .traytop .opts p { flex-basis: 100%; text-align: left; font-size: 13px; } .traytop { flex-wrap: wrap; gap: 4px 14px; } .card { width: 102px; }
+  .traytop h2 { display: none; }
+  .cat { flex: 0 0 45px; width: 45px; height: 45px; padding: 11px; } .cats { gap: 5px; }
   .title { padding: 16px 14px; } .gantry h1 { padding: 22px 22px 17px; } .exits { grid-template-columns: 1fr; gap: 27px; margin-top: 30px; } .exit.first { grid-column: auto; } .maps { grid-template-columns: 1fr 1fr; } .newrow { grid-template-columns: 1fr; gap: 12px; } .field { grid-template-columns: 1fr 150px; }
 }
 @media (max-height: 640px) and (min-width: 721px) { .goal p { display: none; } .side { gap: 4px; } .side button { width: 36px; height: 36px; padding: 9px; } .panel { max-height: calc(100vh - 160px); } }
