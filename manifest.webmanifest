@@ -1,0 +1,11 @@
+{
+  "name": "Townwright",
+  "short_name": "Townwright",
+  "description": "A city-building game for the browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#cfe0e4",
+  "theme_color": "#0f4a37",
+  "icons": [{ "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Townwright: a city-building game</title>
+<meta name="description" content="Lay roads, zone land and run the services of a living 3D town, right in your browser.">
+<meta name="theme-color" content="#0f4a37">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/overpass-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="modulepreload" href="vendor/three.bundle.min.js">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Your town"></canvas>
+<div id="ui"></div>
+<div id="boot"><div class="sign"><b>Townwright</b><p>Loading</p></div></div>
+<noscript>Townwright needs JavaScript to run.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "game-city",
+  "private": true,
+  "type": "module",
+  "description": "Townwright: a browser city builder with free-form roads",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
