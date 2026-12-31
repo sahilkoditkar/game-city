@@ -24,6 +24,9 @@ export class Input {
   }
   turn(dx, dy) { const c = this.cam; c.tyaw -= dx * 0.0055; c.tpitch = clamp(c.tpitch + dy * 0.0045, 0.16, 1.5); }
 
+  /** Turn the short way round to face north. */
+  north() { this.cam.tyaw = Math.round(this.cam.tyaw / (2 * Math.PI)) * 2 * Math.PI; }
+
   // ---- Pointer ------------------------------------------------------------------------------
   down(e) {
     if (!this.on) return; const t = this.game.tools; document.activeElement?.blur?.(); this.game.emit('ground'); this.c.setPointerCapture?.(e.pointerId);
@@ -48,17 +51,30 @@ export class Input {
   touchDown(e) {
     this.touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); const t = this.game.tools; t.touch = true;
     if (this.touches.size === 1) { this.x0 = this.x = e.clientX; this.y0 = this.y = e.clientY; this.moved = false; this.mode = 'touch'; if (this.painting()) { this.mode = 'paint'; t.press(e.clientX, e.clientY); } }
-    else { if (this.mode === 'paint') t.release(true); this.mode = 'pinch'; this.gesture = this._pinch(); }
+    else { if (this.mode === 'paint') t.release(true); this.mode = 'pinch'; this.from = [...this.touches.values()].slice(0, 2).map((p) => ({ x: p.x, y: p.y })); this.gesture = null; }
   }
   _pinch() { const [a, b] = [...this.touches.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1, a: Math.atan2(b.y - a.y, b.x - a.x) }; }
+  /** Two fingers sliding up or down together tilt; anything else pans, zooms and turns. */
+  _choose() {
+    const now = [...this.touches.values()], m = this.from.map((f, i) => ({ x: now[i].x - f.x, y: now[i].y - f.y })), far = m.map((v) => Math.hypot(v.x, v.y)), top = Math.max(...far); if (top < 10 || (top < 20 && Math.min(...far) < 5)) return false;
+    const [a, b] = this.from, level = Math.abs(a.x - b.x) > Math.abs(a.y - b.y), together = m[0].y * m[1].y > 0 && Math.min(...far) > top * 0.5 && m.every((v) => Math.abs(v.y) > Math.abs(v.x) * 1.8);
+    this.gesture = this._pinch(); if (level && together && !this.painting()) this.mode = 'tilt'; return true;
+  }
+  /** Both fingers are read together, once a frame, so that the view does not wobble between them. */
+  _twoFingers() {
+    if (!this.fresh || this.touches.size < 2) return; this.fresh = false; if (!this.gesture && !this._choose()) return; const g = this._pinch(), o = this.gesture; this.gesture = g;
+    if (this.mode === 'tilt') { this.turn(0, g.y - o.y); return; }
+    this.zoom(o.d / g.d, g.x, g.y); let da = g.a - o.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; this.cam.tyaw += da; this.pan(g.x - o.x, g.y - o.y);
+  }
   touchMove(e) {
     const p = this.touches.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY; const t = this.game.tools;
-    if (this.mode === 'pinch' && this.touches.size >= 2) { const g = this._pinch(), o = this.gesture; this.zoom(o.d / g.d, g.x, g.y); let da = g.a - o.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; this.cam.tyaw += da; this.pan(g.x - o.x, g.y - o.y); this.gesture = g; return; }
+    if (this.mode === 'pinch' || this.mode === 'tilt') { this.fresh = true; return; }
     if (Math.hypot(e.clientX - this.x0, e.clientY - this.y0) > 9) this.moved = true;
     if (this.mode === 'paint') t.move(e.clientX, e.clientY); else if (this.mode === 'touch' && this.moved) this.pan(e.clientX - this.x, e.clientY - this.y);
     this.x = e.clientX; this.y = e.clientY;
   }
   touchUp(e, lost) {
+    if (this.mode === 'pinch' || this.mode === 'tilt') this._twoFingers();
     if (!this.touches.delete(e.pointerId)) return; const t = this.game.tools, m = this.mode; if (this.touches.size) { this.mode = 'pinch-end'; return; } this.mode = null;
     if (m === 'paint') { t.release(this.moved); t.over = false; this.game.ghost.clear(); }
     else if (m === 'touch' && !this.moved && !lost) {
@@ -74,11 +90,11 @@ export class Input {
     if (!this.on || e.target.matches?.('input, textarea, select') || e.metaKey || e.altKey) return; const g = this.game, t = g.tools, c = e.code;
     if (e.ctrlKey) { if (c === 'KeyS') { e.preventDefault(); g.emit('quicksave'); } return; }
     this.keys.add(c); if (e.repeat) return;
-    const go = { Space: () => g.togglePause(), Digit1: () => g.setSpeed(1), Digit2: () => g.setSpeed(2), Digit3: () => g.setSpeed(3), Escape: () => { if (!t.cancel()) g.emit('back', true); }, PageUp: () => t.setElev(1), PageDown: () => t.setElev(-1), KeyR: () => t.rotate(1), KeyB: () => g.emit('pick', 'raze'), KeyZ: () => g.emit('pick', 'zones'), KeyX: () => g.emit('pick', 'roads'), KeyU: () => g.emit('pick', 'upgrade'), KeyV: () => g.emit('open', 'views'), KeyM: () => g.emit('open', 'budget'), KeyH: () => g.emit('open', 'help'), KeyG: () => { t.snap = !t.snap; t.dirty = true; g.emit('tool', t.tool); }, Enter: () => t.finishLine(), BracketLeft: () => g.emit('brush', -1), BracketRight: () => g.emit('brush', 1) }[c];
+    const go = { Space: () => g.togglePause(), Digit1: () => g.setSpeed(1), Digit2: () => g.setSpeed(2), Digit3: () => g.setSpeed(3), Escape: () => { if (!t.cancel()) g.emit('back', true); }, PageUp: () => t.setElev(1), PageDown: () => t.setElev(-1), KeyR: () => t.rotate(1), KeyB: () => g.emit('pick', 'raze'), KeyZ: () => g.emit('pick', 'zones'), KeyX: () => g.emit('pick', 'roads'), KeyU: () => g.emit('pick', 'upgrade'), KeyV: () => g.emit('open', 'views'), KeyM: () => g.emit('open', 'budget'), KeyN: () => this.north(), KeyH: () => g.emit('open', 'help'), KeyG: () => { t.snap = !t.snap; t.dirty = true; g.emit('tool', t.tool); }, Enter: () => t.finishLine(), BracketLeft: () => g.emit('brush', -1), BracketRight: () => g.emit('brush', 1) }[c];
     if (go) { if (e.target.matches?.('button, [tabindex]') && (c === 'Space' || c === 'Enter')) return; e.preventDefault(); go(); }
   }
   tick(dt) {
-    if (!this.on) return; const K = this.keys, c = this.cam, d = (a, b) => (K.has(a) || (b && K.has(b)) ? 1 : 0); let x = d('KeyD', 'ArrowRight') - d('KeyA', 'ArrowLeft'), y = d('KeyS', 'ArrowDown') - d('KeyW', 'ArrowUp');
+    if (!this.on) return; if (this.mode === 'pinch' || this.mode === 'tilt') this._twoFingers(); const K = this.keys, c = this.cam, d = (a, b) => (K.has(a) || (b && K.has(b)) ? 1 : 0); let x = d('KeyD', 'ArrowRight') - d('KeyA', 'ArrowLeft'), y = d('KeyS', 'ArrowDown') - d('KeyW', 'ArrowUp');
     if (settings.edge && !this.mode && this.ex !== undefined && document.hasFocus()) { const w = this.game.stage.w, h = this.game.stage.h; if (this.ex < 4) x--; else if (this.ex > w - 5) x++; if (this.ey < 4) y--; else if (this.ey > h - 5) y++; }
     if (x || y) { const v = (260 + c.dist * 0.9) * dt * (K.has('ShiftLeft') ? 2.2 : 1), s = Math.sin(c.yaw), q = Math.cos(c.yaw); c.tx += (x * q + y * s) * v; c.tz += (-x * s + y * q) * v; this.game.follow = null; this.game.tools.dirty = true; }
     const r = d('KeyQ') - d('KeyE'); if (r) { c.tyaw += r * dt * 1.7; this.game.tools.dirty = true; } const z = d('KeyF', 'NumpadSubtract') - d('KeyC', 'NumpadAdd'); if (z) c.tdist = clamp(c.tdist * Math.exp(z * dt * 1.6), 26, 2100); const p = d('KeyT') - d('KeyY'); if (p) c.tpitch = clamp(c.tpitch + p * dt, 0.16, 1.5);

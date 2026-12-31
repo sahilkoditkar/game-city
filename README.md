@@ -42,7 +42,9 @@ Towns save in the browser. Export one to a file from the menu to back it up or m
 | Action | Mouse and keyboard | Touch |
 |---|---|---|
 | Move | `W` `A` `S` `D`, or drag empty ground | Drag with one finger |
-| Turn and tilt | Right-drag, `Q` `E`, `T` `Y` | Twist with two fingers to turn |
+| Turn | Right-drag sideways, `Q` `E` | Twist with two fingers |
+| Tilt | Right-drag up and down, `T` `Y` | Slide two fingers up or down |
+| Face north | `N`, or the compass | The compass |
 | Zoom | Wheel, `C` `F` | Pinch |
 | Build | Click | Tap to preview, then **Build** |
 | Cancel | Right-click or `Esc` | **Undo** or **Done** |
@@ -50,6 +52,8 @@ Towns save in the browser. Export one to a file from the menu to back it up or m
 | Roads, zones, bulldoze, upgrade | `X`, `Z`, `B`, `U` | Buttons along the bottom |
 | Raise or lower a road | `Page Up`, `Page Down` | Plus and minus in the road options |
 | Save | `Ctrl` `S` | Menu |
+
+The buttons at the lower left also turn, tilt and zoom. Tap for a step, or hold to keep going.
 
 ## Under the hood
 
