@@ -2,6 +2,7 @@
 import { h, put, text, flag, css } from './dom.js';
 import { icon } from './icons.js';
 import { Dock } from './dock.js';
+import { ViewPad } from './viewpad.js';
 import { PANELS, inspector } from './panels.js';
 import { GOALS, GRANT } from './goals.js';
 import { VIEWS, viewCss } from '../render/overlay.js';
@@ -30,8 +31,11 @@ export class UI {
       h('button.sign.purse', { title: 'Town finances (M)', onclick: () => this.open('budget') }, this.tMoney = h('b'), this.tNet = h('span')),
       h('div.side', S('budget', 'money', 'Finances', 'M'), S('laws', 'law', 'Ordinances'), S('stats', 'chart', 'Statistics'), S('views', 'views', 'Map views', 'V'), S('news', 'flag', 'Town news'), S('menu', 'menu', 'Menu', 'Esc')),
       this.toasts = h('div.toasts', { role: 'status', 'aria-live': 'polite' }), h('div.demand.board', { title: 'How much new building people want' }, h('h2', 'Demand'), h('div.bars', this.bars.map((b) => b.el))),
-      this.legend = h('div.legend.board', { hidden: true }), this.dock.el, this.panel = h('aside.panel', { hidden: true }));
+      (this.pad = new ViewPad(game)).el, this.legend = h('div.legend.board', { hidden: true }), this.dock.el, this.panel = h('aside.panel', { hidden: true }));
     root.append(this.hud, this.cursor = h('div.cursor', { hidden: true }), this.tipEl = h('div.tipbox.board', { hidden: true, role: 'tooltip' }));
+
+    // Small screens park the view buttons just above the build menu, whatever its height.
+    new ResizeObserver(() => this.hud.style.setProperty('--dock', this.dock.el.offsetHeight + 'px')).observe(this.dock.el);
 
     game.on('city', () => { this.shut(); this.dock.close(); this.toasts.replaceChildren(); this.gi = game.city.goal || 0; this.gk = null; this.tick(); this._speed(); });
     game.on('tick', () => this.tick()); game.on('speed', () => this._speed()); game.on('view', () => this._legend()); game.on('toast', (t) => this.toast(t));
@@ -57,8 +61,8 @@ export class UI {
     text(this.tMoney, c.sandbox ? 'Sandbox' : fmtMoney(c.money)); text(this.tNet, c.sandbox ? 'No limits' : `${fmtMoney(c.ledger.net, true)} a month`); flag(this.tNet, 'neg', !c.sandbox && c.ledger.net < 0); flag(this.tMoney, 'neg', !c.sandbox && c.money < 0);
     for (const b of this.bars) { css(b.f, 'height', Math.round(clamp(c.demand[b.k], 2, 100)) + '%'); } this.dock.tick(); this._goal(); if (this.name) this.cur.update?.(); if (this._lt) this._lt();
   }
-  frame() {
-    requestAnimationFrame(this.frame); const t = this.game.tools, l = this.game.playing && t.over && t.label, c = this.cursor; if (!l) { if (!c.hidden) c.hidden = true; } else { c.hidden = false; text(c, l.text); flag(c, 'bad', l.bad); const x = Math.min(innerWidth - c.offsetWidth - 8, t.sx + 18), y = t.touch ? t.sy - 64 : t.sy + 20; c.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`; }
+  frame(now) {
+    requestAnimationFrame(this.frame); this.pad.tick(Math.min(0.1, (now - (this.last || now)) / 1000)); this.last = now; const t = this.game.tools, l = this.game.playing && t.over && t.label, c = this.cursor; if (!l) { if (!c.hidden) c.hidden = true; } else { c.hidden = false; text(c, l.text); flag(c, 'bad', l.bad); const x = Math.min(innerWidth - c.offsetWidth - 8, t.sx + 18), y = t.touch ? t.sy - 64 : t.sy + 20; c.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`; }
     if (!t.tool && this.name === 'inspect') { const g = this.game.ghost; g.clear(); if (this.marked && !this.marked.gone) g.mark([this.marked], '#ffe9a0'); else if (this.markSeg) { const s = this.game.city.net.segs.get(this.markSeg); if (s) g.segment(s, 'warn'); } }
   }
   _speed() { this.speeds.forEach((b, i) => { flag(b, 'on', i === this.game.speed); b.setAttribute('aria-pressed', String(i === this.game.speed)); }); }
